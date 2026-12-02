@@ -63,7 +63,7 @@ static double ler_valor(const char *texto) {
 /* Primeira passada: lê o CSV e preenche os rótulos topológicos, rótulos por estado e vetores de arestas. */
 static StatusCarga primeira_passada(const char *caminho, LabelMap *rotulos_top, LabelMap *rotulos_est,
                                     VetorArestas *arestas_top, ArestaPonderada **arestas_bf_out,
-                                    int *n_bf_out, int *ignoradas) {
+                                    int *n_bf_out, int *ignoradas, int limite) {
     int erro = 0;
     CsvParser *parser = csv_parser_abrir(caminho, &erro);
     if (parser == NULL) {
@@ -103,15 +103,28 @@ static StatusCarga primeira_passada(const char *caminho, LabelMap *rotulos_top, 
         /* 1. Grafo Topológico da Fase I */
         int orig_top = label_map_obter_ou_inserir(rotulos_top, chave_origem);
         int dest_top = label_map_obter_ou_inserir(rotulos_top, chave_destino);
+        if (orig_top < 0 || dest_top < 0) {
+            status = CARGA_SEM_MEMORIA;
+            csv_parser_liberar_linha(&linha);
+            break;
+        }
         double v_pago = ler_valor(linha.campos[COL_VALOR_PAGO]);
         double v_recebido = ler_valor(linha.campos[COL_VALOR_RECEBIDO]);
 
         /* 2. Grafo de Estados e Pesos logarítmicos da Fase II: w = -ln(r) */
         double peso_w = calcular_peso_transacao(v_pago, v_recebido);
 
-        if (isfinite(peso_w)) {
+        /* Mesmas contas do subgrafo topológico; os estados são compactados
+         * ao inserir apenas as transações com ambas as pontas selecionadas. */
+        if (isfinite(peso_w) &&
+            (limite <= 0 || (orig_top < limite && dest_top < limite))) {
             int orig_est = label_map_obter_ou_inserir(rotulos_est, estado_origem);
             int dest_est = label_map_obter_ou_inserir(rotulos_est, estado_destino);
+            if (orig_est < 0 || dest_est < 0) {
+                status = CARGA_SEM_MEMORIA;
+                csv_parser_liberar_linha(&linha);
+                break;
+            }
 
             if (n_bf >= cap_bf) {
                 cap_bf *= 2;
@@ -177,7 +190,7 @@ StatusCarga carregador_carregar(const char *caminho, TipoRepr repr, int limite,
     if (saida->rotulos != NULL && saida->rotulos_estado != NULL) {
         status = primeira_passada(caminho, saida->rotulos, saida->rotulos_estado,
                                  &arestas, &saida->arestas_bf, &saida->n_arestas_bf,
-                                 &saida->linhas_ignoradas);
+                                 &saida->linhas_ignoradas, limite);
     }
 
     if (status == CARGA_OK) {

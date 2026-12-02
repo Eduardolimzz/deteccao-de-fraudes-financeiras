@@ -1,4 +1,5 @@
 #include "bench.h"
+#include "mem_track.h"
 
 #include <assert.h>
 #include <stdio.h>
@@ -81,6 +82,37 @@ static void testar_log_csv(void) {
 }
 
 int main(void) {
+    /* O pico registra inclusive auxiliares já liberados ao terminar a fase. */
+    size_t base = mem_bytes_atuais();
+    void *grafo = mem_malloc(128);
+    assert(grafo);
+    MedicaoAlgoritmo m;
+    bench_medicao_iniciar(&m);
+    void *aux = mem_malloc(512);
+    assert(aux);
+    mem_free(aux);
+    bench_medicao_finalizar(&m);
+    assert(m.bytes_base == base + 128);
+    assert(m.bytes_pico == base + 640 && m.bytes_auxiliares == 512);
+    assert(m.tempo_ms >= 0 && m.pico_rss_kb > 0);
+    const char *log = "build/fase2_bench_teste.csv";
+    remove(log);
+    assert(bench_registrar_fase2(log, "hamiltoniano", "lista", 4, 3, 4,
+                                128, &m, UINT64_C(9876543210), 0, "interrompido"));
+    assert(bench_registrar_fase2(log, "bellman_ford", "matriz", 4, 3, 4,
+                                128, &m, 0, 2, "sem_ciclo_negativo"));
+    assert(contar_linhas(log) == 3);
+    FILE *f = fopen(log, "r");
+    assert(f);
+    char linha[1024];
+    assert(fgets(linha, sizeof(linha), f));
+    assert(strstr(linha, "memoria_auxiliar_bytes,pico_rss_kb,estados_visitados") != NULL);
+    assert(fgets(linha, sizeof(linha), f));
+    assert(strstr(linha, ",9876543210,0,interrompido") != NULL);
+    fclose(f);
+    remove(log);
+    mem_free(grafo);
+    assert(mem_bytes_atuais() == base);
     testar_cronometro();
     testar_pico_rss();
     testar_log_csv();

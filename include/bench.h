@@ -13,10 +13,34 @@
  */
 
 #define BENCH_LOG_PADRAO "results/log_execucao.csv"
+#define BENCH_LOG_FASE2 "results/fase2_execucao.csv"
+
+#include <stddef.h>
+#include <stdint.h>
 
 typedef struct {
     double inicio_ms;
 } Cronometro;
+
+typedef struct {
+    Cronometro cron;
+    double tempo_ms;
+    size_t bytes_base;       /* todas as estruturas mem_* vivas antes do algoritmo */
+    size_t bytes_pico;       /* pico absoluto durante o algoritmo */
+    size_t bytes_auxiliares; /* pico menos base, inclusive resultados temporários */
+    long pico_rss_kb;        /* pico histórico do processo, não pode ser resetado */
+} MedicaoAlgoritmo;
+
+void bench_medicao_iniciar(MedicaoAlgoritmo *m);
+void bench_medicao_finalizar(MedicaoAlgoritmo *m);
+
+/* CSV detalhado separado do log legado, com seis casas decimais no tempo.
+ * Inclui memória do grafo, pico mem_* da fase e pico RSS do processo.
+ * Grafo já construído; a medição inclui extração/auxiliares do algoritmo. */
+int bench_registrar_fase2(const char *caminho, const char *algoritmo,
+                          const char *representacao, int n_vertices, int n_arestas,
+                          int n_contas, size_t bytes_grafo, const MedicaoAlgoritmo *m,
+                          uint64_t estados, int iteracoes, const char *resultado);
 
 /* Relógio monotônico: clock_gettime(CLOCK_MONOTONIC) em Linux/POSIX
  * (QueryPerformanceCounter no Windows). */

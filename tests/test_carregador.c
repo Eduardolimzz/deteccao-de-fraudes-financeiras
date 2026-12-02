@@ -121,6 +121,24 @@ static void testar_estados_e_pesos(void) {
 }
 
 int main(void) {
+    /* --limit também restringe as transações ponderadas, sem estados externos. */
+    for (int tipo = REPR_LISTA; tipo <= REPR_MATRIZ; tipo++) {
+        GrafoCarregado c;
+        size_t base = mem_bytes_atuais();
+        assert(carregador_carregar(FIXTURE_BRINQUEDO, (TipoRepr)tipo, 2, &c) == CARGA_OK);
+        assert(c.n_vertices == 2 && c.n_arestas == 2);
+        assert(c.n_vertices_estado == 2 && c.n_arestas_bf == 2);
+        assert(label_map_obter_indice(c.rotulos_estado, "020:AAA:Euro") == -1);
+        for (int i = 0; i < c.n_arestas_bf; i++) {
+            assert(c.arestas_bf[i].origem < 2 && c.arestas_bf[i].destino < 2);
+        }
+        carregador_liberar(&c);
+        assert(mem_bytes_atuais() == base);
+        assert(carregador_carregar(FIXTURE_BRINQUEDO, (TipoRepr)tipo, 1, &c) == CARGA_OK);
+        assert(c.n_vertices_estado == 0 && c.n_arestas_bf == 0);
+        carregador_liberar(&c);
+        assert(mem_bytes_atuais() == base);
+    }
     testar_fixture(REPR_LISTA);
     testar_fixture(REPR_MATRIZ);
     testar_erros();

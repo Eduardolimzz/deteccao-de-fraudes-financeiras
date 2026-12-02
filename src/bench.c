@@ -1,7 +1,9 @@
 #define _POSIX_C_SOURCE 199309L
 
 #include "bench.h"
+#include "mem_track.h"
 
+#include <inttypes.h>
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
@@ -106,4 +108,49 @@ int bench_registrar_log(const char *algoritmo, const char *representacao,
                         int n_vertices, int n_arestas, double tempo_ms) {
     return bench_registrar_log_em(BENCH_LOG_PADRAO, algoritmo, representacao,
                                   n_vertices, n_arestas, tempo_ms);
+}
+
+void bench_medicao_iniciar(MedicaoAlgoritmo *m) {
+    mem_resetar_pico();
+    m->bytes_base = mem_bytes_atuais();
+    bench_cronometro_iniciar(&m->cron);
+}
+
+void bench_medicao_finalizar(MedicaoAlgoritmo *m) {
+    m->tempo_ms = bench_cronometro_ms(&m->cron);
+    m->bytes_pico = mem_bytes_pico();
+    m->bytes_auxiliares = m->bytes_pico - m->bytes_base;
+    m->pico_rss_kb = bench_pico_rss_kb();
+}
+
+int bench_registrar_fase2(const char *caminho, const char *algoritmo,
+                          const char *representacao, int n_vertices, int n_arestas,
+                          int n_contas, size_t bytes_grafo, const MedicaoAlgoritmo *m,
+                          uint64_t estados, int iteracoes, const char *resultado) {
+    FILE *f = fopen(caminho, "ab+");
+    if (f == NULL) {
+        fprintf(stderr, "Erro: não foi possível abrir o log da Fase II '%s'.\n", caminho);
+        return 0;
+    }
+    int ok = fseek(f, 0, SEEK_END) == 0;
+    if (ok && ftell(f) == 0) {
+        ok = fputs("timestamp,algoritmo,representacao,n_vertices,n_arestas,n_contas,"
+                   "tempo_ms,memoria_grafo_bytes,memoria_base_bytes,memoria_pico_bytes,"
+                   "memoria_auxiliar_bytes,pico_rss_kb,estados_visitados,iteracoes,resultado\n", f) >= 0;
+    }
+    char timestamp[32];
+    time_t agora = time(NULL);
+    struct tm *tm_local = localtime(&agora);
+    if (tm_local == NULL ||
+        strftime(timestamp, sizeof(timestamp), "%Y-%m-%d %H:%M:%S", tm_local) == 0) {
+        strcpy(timestamp, "desconhecido");
+    }
+    if (ok) {
+        ok = fprintf(f, "%s,%s,%s,%d,%d,%d,%.6f,%zu,%zu,%zu,%zu,%ld,%" PRIu64 ",%d,%s\n",
+                     timestamp, algoritmo, representacao, n_vertices, n_arestas, n_contas,
+                     m->tempo_ms, bytes_grafo, m->bytes_base, m->bytes_pico,
+                     m->bytes_auxiliares, m->pico_rss_kb, estados, iteracoes, resultado) > 0;
+    }
+    if (fclose(f) != 0) ok = 0;
+    return ok;
 }

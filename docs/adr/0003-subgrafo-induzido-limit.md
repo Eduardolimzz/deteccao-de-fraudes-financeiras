@@ -15,6 +15,9 @@ O protocolo experimental exige testes de estresse com subconjuntos do grafo
 - Não há aleatoriedade: o mesmo CSV e o mesmo N geram sempre o mesmo
   subgrafo, o que atende ao requisito de semente fixa sem PRNG.
 - O sumário imprime |V| e |E| do subgrafo e o total do grafo completo.
+- Na Fase II, só as transações entre essas mesmas contas geram estados
+  ponderados. O Bellman-Ford usa índices compactados de `banco:conta:moeda`;
+  o número de estados pode diferir de N, que continua contando contas.
 
 ## Consequências
 - Os subgrafos são esparsos: com N=500, |E|=410 (grafo completo: |V|=32386,

@@ -27,8 +27,10 @@ issue #35, mas só estava documentada em comentários de código.
   que ruído de ponto flutuante (por exemplo `-1e-16`) vire ciclo negativo.
 - O algoritmo roda sobre `RepGrafo`, em lista ou matriz. A matriz guarda só a
   paralela de menor peso, o que não muda a existência de ciclo negativo.
-- Complexidade `O(|V| x |E|)`, com parada antecipada quando uma passada não
-  altera nenhuma distância.
+- O núcleo custa `O(|V| x |E|)`, com parada antecipada quando uma passada não
+  altera nenhuma distância. A extração prévia de arestas pelo `RepGrafo`
+  custa `O(V+E)` em lista e `O(V²)` em matriz, uma única vez. A medição da
+  Fase II inclui essa extração.
 - A saída diz "candidato a arbitragem segundo a modelagem", nunca "fraude".
   `Is Laundering` não é usada (ADR 0001).
 
@@ -42,6 +44,9 @@ issue #35, mas só estava documentada em comentários de código.
 - A taxa é a implícita na transação, não uma taxa de mercado: tarifas e
   arredondamentos entram nela. O ciclo é um candidato a investigar, não uma
   prova. Não são criadas arestas de conversão de moeda além das do CSV.
-- `--limit` vale para o grafo topológico; o Bellman-Ford usa todos os estados.
+- A partir das issues #38/#39, `--limit` também filtra as transações usadas
+  pelo Bellman-Ford: ambas as contas devem pertencer às N contas iniciais.
+  Os estados `banco:conta:moeda` dessas transações são reindexados; N conta
+  contas, e o número de estados efetivo é registrado separadamente no CSV.
 - A matriz ponderada usa 9 bytes por célula (cerca de 9,6 GB para 32.709
   estados). O `main` pula o Bellman-Ford em matriz acima de 2 GB e avisa.

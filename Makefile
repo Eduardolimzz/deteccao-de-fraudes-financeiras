@@ -23,7 +23,7 @@ TEST_SRCS = $(wildcard $(TEST_DIR)/test_*.c)
 TEST_BINS = $(patsubst $(TEST_DIR)/%.c,$(BUILD_DIR)/%,$(TEST_SRCS))
 LIB_OBJS = $(filter-out $(BUILD_DIR)/main.o,$(OBJS))
 
-.PHONY: all debug clean run test
+.PHONY: all debug clean run test test-integration
 
 all: CFLAGS += -MMD -MP
 all: $(TARGET)
@@ -52,6 +52,10 @@ run: all
 test: CFLAGS += -MMD -MP
 test: $(TEST_BINS)
 	@for t in $(TEST_BINS); do echo "== $$t"; ./$$t || exit 1; done
+
+test-integration: all
+	python3 tests/test_fase2.py
+	bash tests/test_limit.sh
 
 clean:
 	rm -rf $(BUILD_DIR)

@@ -1,0 +1,4 @@
+# Seleção explícita independente de Is Laundering
+010:AAA
+010:BBB
+020:AAA

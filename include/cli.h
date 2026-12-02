@@ -2,9 +2,12 @@
 #define CLI_H
 
 #include "representacao.h"
+#include <stdint.h>
 
 #define DATASET_PADRAO "data/dataset.csv"
 #define MOSTRAR_CICLOS_TODOS (-1)
+
+typedef enum { ALGO_TODOS, ALGO_BELLMAN_FORD, ALGO_HAMILTONIANO } Algoritmo;
 
 /* Opções de linha de comando do programa. */
 typedef struct {
@@ -16,6 +19,10 @@ typedef struct {
                             primeiros ciclos (0 = nenhum, o padrão;
                             MOSTRAR_CICLOS_TODOS = todos) */
     int pedir_ajuda;     /* --help */
+    Algoritmo algoritmo;
+    const char *contas;  /* --contas=ARQUIVO: seleção explícita banco:conta */
+    uint64_t max_estados; /* --max-estados=N (0 = sem limite) */
+    const char *log_fase2;
 } Opcoes;
 
 /* Preenche *op com os valores padrão. */

@@ -27,3 +27,6 @@ build/*
 .DS_Store
 Thumbs.db
 *~
+
+# Log detalhado local; experimentos reproduzíveis ficam em results/fase2/
+results/fase2_execucao.csv

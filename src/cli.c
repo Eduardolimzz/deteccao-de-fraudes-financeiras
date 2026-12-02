@@ -1,4 +1,6 @@
 #include "cli.h"
+#include "bench.h"
+#include "hamiltoniano.h"
 
 #include <ctype.h>
 #include <errno.h>
@@ -18,6 +20,10 @@ void cli_opcoes_padrao(Opcoes *op) {
     op->limite = 0;
     op->mostrar_ciclos = 0;
     op->pedir_ajuda = 0;
+    op->algoritmo = ALGO_TODOS;
+    op->contas = NULL;
+    op->max_estados = HAM_MAX_ESTADOS_PADRAO;
+    op->log_fase2 = BENCH_LOG_FASE2;
 }
 
 /* Converte o texto de --limit em inteiro positivo. Só aceita dígitos
@@ -87,12 +93,52 @@ int cli_interpretar(int argc, char **argv, Opcoes *op) {
                                 "(use um inteiro >= 0 ou 'todos').\n", valor);
                 return 0;
             }
+        } else if (strncmp(arg, "--algoritmo=", 12) == 0) {
+            const char *valor = arg + 12;
+            if (strcmp(valor, "todos") == 0) op->algoritmo = ALGO_TODOS;
+            else if (strcmp(valor, "bellman-ford") == 0) op->algoritmo = ALGO_BELLMAN_FORD;
+            else if (strcmp(valor, "hamiltoniano") == 0) op->algoritmo = ALGO_HAMILTONIANO;
+            else {
+                fprintf(stderr, "Erro: --algoritmo exige todos, bellman-ford ou hamiltoniano.\n");
+                return 0;
+            }
+        } else if (strncmp(arg, "--contas=", 9) == 0) {
+            op->contas = arg + 9;
+            if (*op->contas == '\0') {
+                fprintf(stderr, "Erro: --contas exige um arquivo.\n");
+                return 0;
+            }
+        } else if (strncmp(arg, "--log-fase2=", 12) == 0) {
+            op->log_fase2 = arg + 12;
+            if (*op->log_fase2 == '\0') {
+                fprintf(stderr, "Erro: --log-fase2 exige um caminho.\n");
+                return 0;
+            }
+        } else if (strncmp(arg, "--max-estados=", 14) == 0) {
+            const char *valor = arg + 14;
+            uint64_t v = 0;
+            if (*valor == '\0') {
+                fprintf(stderr, "Erro: --max-estados exige um inteiro sem sinal.\n");
+                return 0;
+            }
+            for (const char *p = valor; *p; p++) {
+                if (*p < '0' || *p > '9' || v > (UINT64_MAX - (unsigned)(*p - '0')) / 10) {
+                    fprintf(stderr, "Erro: --max-estados inválido.\n");
+                    return 0;
+                }
+                v = v * 10 + (unsigned)(*p - '0');
+            }
+            op->max_estados = v;
         } else if (strcmp(arg, "--help") == 0 || strcmp(arg, "-h") == 0) {
             op->pedir_ajuda = 1;
         } else {
             fprintf(stderr, "Erro: opção desconhecida: '%s'.\n", arg);
             return 0;
         }
+    }
+    if (!op->pedir_ajuda && op->algoritmo == ALGO_HAMILTONIANO && op->contas == NULL) {
+        fprintf(stderr, "Erro: --algoritmo=hamiltoniano exige --contas=ARQUIVO.\n");
+        return 0;
     }
     return 1;
 }
@@ -112,4 +158,8 @@ void cli_imprimir_uso(const char *nome_programa) {
     printf("  --mostrar-ciclos=todos\n"
            "                        imprime o caminho de todos os ciclos\n");
     printf("  -h, --help            mostra esta ajuda\n");
+    printf("  --algoritmo=todos|bellman-ford|hamiltoniano (padrão: todos)\n");
+    printf("  --contas=ARQUIVO      um banco:conta por linha; ativa o Hamiltoniano\n");
+    printf("  --max-estados=N       orçamento Hamiltoniano (padrão: 1000000; 0: ilimitado)\n");
+    printf("  --log-fase2=CAMINHO   CSV detalhado (padrão: %s)\n", BENCH_LOG_FASE2);
 }
